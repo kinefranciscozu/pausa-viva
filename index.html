@@ -418,6 +418,25 @@ a.btn{text-decoration:none}
 @keyframes inB{from{opacity:0;transform:translateX(-18px)}}
 @media (max-height:700px){.in-art{height:200px}.in-stage{width:160px;height:160px}}
 @media (max-width:380px){.in-body{padding:18px 18px 4px}.in-foot{padding:16px 18px 18px}.in-body h2{font-size:24px}.in-card2{width:94px}}
+/* ícono propio más visible */
+.hero.has-av{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center}
+.hero.has-av h1,.hero.has-av p{grid-column:1}
+.hero-av{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column;align-items:center;padding:0;background:none;border:0;color:inherit;border-radius:18px}
+.ha-pet{width:100px;height:100px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.94);box-shadow:0 0 0 5px rgba(255,255,255,.32),0 12px 26px rgba(3,30,38,.2)}
+.ha-pet .pet{width:88px;height:88px}
+.ha-name{position:relative;margin-top:-12px;padding:4px 12px;border-radius:99px;background:var(--surface);color:var(--ink);font-weight:700;font-size:13.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(3,30,38,.16)}
+@media (max-width:480px){.hero.has-av{column-gap:12px}.ha-pet{width:78px;height:78px;box-shadow:0 0 0 4px rgba(255,255,255,.32),0 10px 22px rgba(3,30,38,.2)}.ha-pet .pet{width:68px;height:68px}.ha-name{font-size:12.5px;padding:3px 10px}}
+@media (prefers-reduced-motion:no-preference){.hero-av:hover .ha-pet{transform:translateY(-2px)}.ha-pet{transition:transform .2s}}
+.stk.has-av{height:46px;padding:0 15px 0 4px;gap:8px}
+.stk.has-av .stk-ic{width:38px;height:38px;box-shadow:0 0 0 2px var(--brand)}
+.stk .stk-ic .pet{width:34px;height:34px}
+.st-av{width:88px;height:88px;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 40%,transparent)}
+.st-av .pet{width:76px;height:76px}
+.ok-wrap.has-av .ok-av{position:static;width:120px;height:120px;border:0;background:color-mix(in srgb,var(--brand) 12%,var(--surface));box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 18%,transparent)}
+.ok-wrap.has-av .ok-av .pet{width:104px;height:104px}
+.ok-wrap.has-av .ok{position:absolute;right:-6px;bottom:0;z-index:2;width:42px;height:42px;box-shadow:0 0 0 4px var(--bg)}
+.ok-wrap.has-av .ok svg{width:22px;height:22px}
+@media (max-width:380px){.top{gap:7px}.stk.has-av{padding:0 12px 0 4px;gap:6px}}
 </style>
 </head>
 <body>
@@ -444,6 +463,7 @@ a.btn{text-decoration:none}
   <div class="gapcard" id="gapCard" hidden></div>
 
   <section class="hero">
+    <button class="hero-av" id="heroAv" hidden><span class="ha-pet" id="haPet"></span><span class="ha-name" id="haName"></span></button>
     <h1>¿Qué pausa toca ahora?</h1>
     <p>Elige el tipo y la zona, o una pausa pensada para el momento del día. Con más de 150 ejercicios, cada pausa sale distinta.</p>
   </section>
@@ -2144,6 +2164,9 @@ function init(){
     const c=stCalc(),b=$('#bStreak');
     b.hidden=!!ST.hidden;$('#stkN').textContent=c.n;b.classList.toggle('zero',!c.n);
     const av=myAv();b.classList.toggle('has-av',!!av);$('#stkIc').innerHTML=av?HUE.pet(av):PAW;
+    const ha=$('#heroAv');ha.hidden=!av;document.querySelector('.hero').classList.toggle('has-av',!!av);
+    if(av&&ha.dataset.k!==av){ha.dataset.k=av;$('#haPet').innerHTML=HUE.pet(av);$('#haName').textContent=pName(av)}
+    if(!av)ha.dataset.k='';ha.setAttribute('aria-label',av?`Tu ícono: ${pName(av)}. Racha de ${c.n} ${hab(c.n)}. Ver tu colección`:'');
     b.setAttribute('aria-label',`Racha: ${c.n} ${hab(c.n)}${av?'. Tu ícono: '+pName(av):''}. Ver racha y premios`);
     const ask=!ST.hidden&&askGap(c);
     $('#gapCard').hidden=!ask;if(ask)$('#gapCard').innerHTML=`<p>${gapText(c)}</p>${gapButtons}`;
@@ -2214,7 +2237,8 @@ function init(){
       (mine?`<span class="pk-ok"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 12.5l4 4 9-9\"/></svg> Es tu ícono</span>`:`<button class="btn pri" data-use="${pickK}">Usar como mi ícono</button>`);
   }
   function paintDoneAv(){
-    const a=myAv(),el=$('#dAv');el.hidden=!a;if(!a){el.innerHTML='';return}
+    const a=myAv(),el=$('#dAv'),dup=!!(lastDone&&lastDone.prize&&lastDone.prize===a&&autoAvK===a),show=!!a&&!dup;
+    el.hidden=!show;el.parentNode.classList.toggle('has-av',show);if(!show){el.innerHTML='';return}
     el.innerHTML=HUE.pet(a).replace('class="pet"','class="pet happy"');el.setAttribute('aria-label','Tu ícono: '+pName(a));
     const pv=el.querySelector('.pet');setTimeout(()=>pv&&pv.classList.remove('happy'),1700);
   }
@@ -2236,10 +2260,10 @@ function init(){
     if(u){const k=u.dataset.use;setAv(k);if(u.closest('#dStreak'))u.outerHTML=`<span class="pk-ok"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 12.5l4 4 9-9\"/></svg> Es tu ícono</span>`}
   });
   // parpadeo tranquilo de los compañeros a la vista
-  setInterval(()=>{document.querySelectorAll('#plDone:not([hidden]) .prize .pet:not(.happy), #plDone:not([hidden]) .ok-av .pet:not(.happy), #stSheet:not([hidden]) .pz:not(.lock) .pet, #stSheet:not([hidden]) .st-av .pet, .stk-ic .pet').forEach(p=>{if(Math.random()<.35){p.classList.add('blink');setTimeout(()=>p.classList.remove('blink'),260)}})},1800);
+  setInterval(()=>{document.querySelectorAll('#plDone:not([hidden]) .prize .pet:not(.happy), #plDone:not([hidden]) .ok-av .pet:not(.happy), #stSheet:not([hidden]) .pz:not(.lock) .pet, #stSheet:not([hidden]) .st-av .pet, .stk-ic .pet, .ha-pet .pet').forEach(p=>{if(Math.random()<.35){p.classList.add('blink');setTimeout(()=>p.classList.remove('blink'),260)}})},1800);
   function openSheet(){renderSheet();$('#stSheet').hidden=false;setTimeout(()=>{try{$('#stClose').focus()}catch(e){}},50)}
   const closeSheet=()=>{$('#stSheet').hidden=true;pickK='';try{(ST.hidden?$('#stShow'):$('#bStreak')).focus()}catch(e){}};
-  $('#bStreak').onclick=openSheet;
+  $('#bStreak').onclick=openSheet;$('#heroAv').onclick=openSheet;
   $('#stClose').onclick=closeSheet;
   $('#stSheet').addEventListener('click',ev=>{if(ev.target.id==='stSheet')closeSheet()});
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#stSheet').hidden)closeSheet()});
